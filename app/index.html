@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer>
+      (() => {
+        const statusClasses = {
+          "on track": "on-track",
+          "at risk": "at-risk",
+          blocked: "blocked",
+          completed: "completed"
+        };
+        const priorityClasses = {
+          high: "high",
+          medium: "medium",
+          low: "low"
+        };
+        const knownStatuses = ["On track", "At risk", "Blocked", "Completed"];
+
+        function displayValue(value) {
+          return typeof value === "string" && value.trim()
+            ? value.trim()
+            : "Not provided";
+        }
+
+        function setMessage(message, isError = false) {
+          const messageElement = document.createElement("p");
+          messageElement.className = isError
+            ? "dashboard-message dashboard-message--error"
+            : "dashboard-message";
+          messageElement.setAttribute("role", isError ? "alert" : "status");
+          messageElement.textContent = message;
+          document.querySelector("#dashboard-message-container").replaceChildren(messageElement);
+        }
+
+        function createLabeledText(label, value, className) {
+          const paragraph = document.createElement("p");
+          if (className) paragraph.className = className;
+
+          const labelElement = document.createElement("span");
+          labelElement.className = "field-label";
+          labelElement.textContent = `${label}: `;
+
+          const valueElement = document.createElement("span");
+          valueElement.textContent = value;
+
+          paragraph.append(labelElement, valueElement);
+          return paragraph;
+        }
+
+        function createProjectCard(project) {
+          const record = project && typeof project === "object" ? project : {};
+          const name = displayValue(record.name);
+          const owner = displayValue(record.owner);
+          const status = displayValue(record.status);
+          const recentActivity = displayValue(record.recentActivity);
+          const priority = displayValue(record.priority);
+          const statusClass = statusClasses[status.toLowerCase()] || "unknown";
+          const priorityClass = priorityClasses[priority.toLowerCase()] || "unknown";
+
+          const card = document.createElement("article");
+          card.className = "project-card";
+
+          const heading = document.createElement("h2");
+          heading.className = "project-name";
+          heading.textContent = name;
+
+          const summaryText = typeof record.summary === "string" ? record.summary.trim() : "";
+          card.append(heading);
+          if (summaryText) {
+            const summary = document.createElement("p");
+            summary.className = "project-summary";
+            summary.textContent = summaryText;
+            card.append(summary);
+          }
+
+          card.append(createLabeledText("Owner", owner, "project-owner"));
+
+          const statusParagraph = document.createElement("p");
+          const statusLabel = document.createElement("span");
+          statusLabel.className = "field-label";
+          statusLabel.textContent = "Status: ";
+          const statusBadge = document.createElement("span");
+          statusBadge.className = `status-badge status-badge--${statusClass}`;
+          statusBadge.textContent = status;
+          statusParagraph.append(statusLabel, statusBadge);
+          card.append(statusParagraph);
+
+          card.append(createLabeledText("Recent activity", recentActivity, "recent-activity"));
+
+          const priorityParagraph = document.createElement("p");
+          const priorityLabel = document.createElement("span");
+          priorityLabel.className = "field-label";
+          priorityLabel.textContent = "Priority: ";
+          const priorityValue = document.createElement("span");
+          priorityValue.className = `priority priority--${priorityClass}`;
+          priorityValue.textContent = priority;
+          priorityParagraph.append(priorityLabel, priorityValue);
+          card.append(priorityParagraph);
+
+          return card;
+        }
+
+        function renderProjects(projects) {
+          const grid = document.querySelector("#project-grid");
+          const summary = document.querySelector("#project-summary");
+          grid.replaceChildren();
+
+          if (projects.length === 0) {
+            summary.textContent = "There are no projects to display yet.";
+            setMessage("No projects are available right now.");
+            return;
+          }
+
+          const statusCounts = new Map(knownStatuses.map((status) => [status, 0]));
+          projects.forEach((project) => {
+            if (project && typeof project.status === "string") {
+              const normalizedStatus = project.status.trim().toLowerCase();
+              const matchingStatus = knownStatuses.find(
+                (status) => status.toLowerCase() === normalizedStatus
+              );
+              if (matchingStatus) {
+                statusCounts.set(matchingStatus, statusCounts.get(matchingStatus) + 1);
+              }
+            }
+            grid.append(createProjectCard(project));
+          });
+
+          const counts = knownStatuses
+            .map((status) => `${status}: ${statusCounts.get(status)}`)
+            .join(" · ");
+          summary.textContent = `${projects.length} projects · ${counts}`;
+          document.querySelector("#dashboard-message-container").replaceChildren();
+        }
+
+        async function loadProjects() {
+          const summary = document.querySelector("#project-summary");
+          if (window.location.protocol === "file:") {
+            summary.textContent = "Project summary is unavailable until the dashboard is served.";
+            setMessage(
+              "This dashboard cannot load data from file://. Start it with the “Run Project Pulse Dashboard” launch configuration.",
+              true
+            );
+            return;
+          }
+
+          try {
+            const response = await fetch("project-data.json");
+            if (!response.ok) {
+              throw new Error(`The project data request failed (HTTP ${response.status}).`);
+            }
+
+            const data = await response.json();
+            if (!data || typeof data !== "object" || !Array.isArray(data.projects)) {
+              throw new Error('The project data is invalid: expected a top-level "projects" array.');
+            }
+
+            renderProjects(data.projects);
+          } catch (error) {
+            summary.textContent = "Project summary is unavailable.";
+            const detail = error instanceof Error ? error.message : "An unexpected error occurred.";
+            setMessage(
+              `${detail} Check that project-data.json is valid and use the “Run Project Pulse Dashboard” launch configuration to serve this page over HTTP.`,
+              true
+            );
+          }
+        }
+
+        document.addEventListener("DOMContentLoaded", loadProjects);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="dashboard-header">
+      <p class="dashboard-eyebrow">Team overview</p>
+      <h1>Project Pulse</h1>
+      <p>A clear snapshot of project ownership, progress, and next steps.</p>
+    </header>
+    <main class="dashboard">
+      <section class="summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Project summary</h2>
+        <p id="project-summary">Loading project summary…</p>
+      </section>
+      <section aria-labelledby="projects-heading">
+        <h2 id="projects-heading">Projects</h2>
+        <div id="dashboard-message-container">
+          <p class="dashboard-message" role="status">Loading projects…</p>
+        </div>
+        <div id="project-grid" class="project-grid" aria-live="polite"></div>
+      </section>
+    </main>
+  </body>
+</html>

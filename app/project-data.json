@@ -1,0 +1,44 @@
+{
+  "projects": [
+    {
+      "name": "Atlas Customer Portal",
+      "owner": "Maya Chen",
+      "status": "On track",
+      "recentActivity": "Completed the account settings review and shared the updated prototype.",
+      "priority": "High",
+      "summary": "A refreshed self-service experience for customer accounts."
+    },
+    {
+      "name": "Northstar Analytics",
+      "owner": "Jordan Patel",
+      "status": "At risk",
+      "recentActivity": "The data import test exposed a delay in the latest reporting feed.",
+      "priority": "High",
+      "summary": "A unified view of product usage and operational health."
+    },
+    {
+      "name": "Greenline Mobile",
+      "owner": "Sofia Ramirez",
+      "status": "Blocked",
+      "recentActivity": "Implementation is waiting on approval of the updated privacy review.",
+      "priority": "Medium",
+      "summary": "A mobile companion app for field teams."
+    },
+    {
+      "name": "Beacon Help Center",
+      "owner": "Elliot Brooks",
+      "status": "Completed",
+      "recentActivity": "Published the revised help articles and handed off the maintenance guide.",
+      "priority": "Low",
+      "summary": "A clearer self-service support hub for customers."
+    },
+    {
+      "name": "Harbor Onboarding",
+      "owner": "Amina Yusuf",
+      "status": "On track",
+      "recentActivity": "Finished usability sessions and logged the top follow-up improvements.",
+      "priority": "Medium",
+      "summary": "A simpler onboarding flow for new workspace members."
+    }
+  ]
+}
